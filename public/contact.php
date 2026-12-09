@@ -1,32 +1,69 @@
 <?php
 declare(strict_types=1);
 
-// Contact form handler for the static-exported Next.js site. Runs on
+// Contact form handler for the static Astro site. Runs on
 // HostGator's PHP, using the server's local mail transport (no SMTP
 // credentials needed) since there's no Node server at runtime here.
 //
-// Both the recipient and sender use the same mailbox: using a different,
-// unverified "From" address on this domain risks failing SPF/DMARC checks
-// at the receiving end and landing in spam. Reply-To is the visitor's own
-// address, so replying from the inbox goes straight back to them.
-$toEmail = 'info@apexconsultants.org';
+// Enquiries go to inquiry@ (not the info@ address shown on the site's
+// pages). The recipient, the From address and the -f envelope sender all
+// use this same mailbox: a different, unverified sender on this domain
+// risks failing SPF/DMARC checks and landing in spam. Reply-To is the
+// visitor's own address, so replying from the inbox goes straight to them.
+$toEmail = 'inquiry@apexconsultants.org';
 $siteName = 'Apex Consulting Services';
 
 header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: no-store');
 
-function respond(bool $success, string $message, int $status = 200) {
+// Never print PHP warnings into the response: they'd corrupt the JSON the
+// form script expects. They still go to the server's error log.
+ini_set('display_errors', '0');
+
+$GLOBALS['responded'] = false;
+
+function respond(bool $success, string $message, int $status = 200): void {
+    $GLOBALS['responded'] = true;
     http_response_code($status);
     echo json_encode(['success' => $success, 'message' => $message]);
     exit;
+}
+
+// If anything fatal happens before respond() is reached (a missing PHP
+// extension, a host misconfiguration), still answer with JSON the form
+// script understands instead of a blank or HTML 500 page.
+register_shutdown_function(function (): void {
+    if ($GLOBALS['responded']) {
+        return;
+    }
+    $error = error_get_last();
+    if ($error !== null) {
+        error_log('[contact.php] Fatal: ' . $error['message'] . ' in ' . $error['file'] . ':' . $error['line']);
+    }
+    if (!headers_sent()) {
+        http_response_code(500);
+        header('Content-Type: application/json; charset=utf-8');
+    }
+    echo json_encode([
+        'success' => false,
+        'message' => "Sorry, we couldn't send your enquiry right now. Please call or WhatsApp us directly.",
+    ]);
+});
+
+// mbstring isn't guaranteed on every PHP build; fall back to a UTF-8 count.
+function textLength(string $value): int {
+    return function_exists('mb_strlen') ? mb_strlen($value, 'UTF-8') : (int) preg_match_all('/./us', $value);
 }
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     respond(false, 'Invalid request method.', 405);
 }
 
-// Honeypot: real users never fill this hidden field. Respond as if it
-// succeeded so bots don't learn the field is being checked.
-if (trim((string) ($_POST['company'] ?? '')) !== '') {
+// Honeypot: real users never see or fill this hidden field (its name is
+// deliberately meaningless so browser autofill leaves it alone; it used to
+// be "company", which autofill filled in). Respond as if it succeeded so
+// bots don't learn the field is being checked.
+if (trim((string) ($_POST['apx_hp_check'] ?? '')) !== '') {
     respond(true, 'Thanks, our team will reach out shortly.');
 }
 
@@ -55,23 +92,23 @@ $message = sanitizeText((string) ($_POST['message'] ?? ''));
 $consent = trim((string) ($_POST['consent'] ?? '')) !== '';
 
 $errors = [];
-if ($firstName === '' || mb_strlen($firstName) > 100) {
+if ($firstName === '' || textLength($firstName) > 100) {
     $errors[] = 'first name';
 }
-if ($lastName === '' || mb_strlen($lastName) > 100) {
+if ($lastName === '' || textLength($lastName) > 100) {
     $errors[] = 'last name';
 }
-if ($email === '' || mb_strlen($email) > 255 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+if ($email === '' || textLength($email) > 255 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
     $errors[] = 'email address';
 }
 $mobileDigits = preg_replace('/\D/', '', $mobile) ?? '';
-if ($mobile === '' || mb_strlen($mobile) > 15 || strlen($mobileDigits) < 7) {
+if ($mobile === '' || textLength($mobile) > 15 || strlen($mobileDigits) < 7) {
     $errors[] = 'mobile number';
 }
 if ($destination === '') {
     $errors[] = 'destination';
 }
-$messageLength = mb_strlen($message);
+$messageLength = textLength($message);
 if ($messageLength < 10 || $messageLength > 2000) {
     $errors[] = 'message';
 }
@@ -103,10 +140,18 @@ $mailHeaders = [
     'X-Mailer: PHP/' . phpversion(),
 ];
 
-$sent = mail($toEmail, $subject, $body, implode("\r\n", $mailHeaders));
+// UTF-8 safe subject (names can contain non-ASCII characters).
+$encodedSubject = '=?UTF-8?B?' . base64_encode($subject) . '?=';
 
-if ($sent) {
-    respond(true, 'Thanks, our team will reach out shortly, usually within one business day.');
+// "-f" sets the envelope sender to the same mailbox as From. Without it,
+// HostGator's sendmail uses the cPanel account's default address, which
+// fails SPF/DMARC alignment and is a common reason mail is silently dropped.
+$sent = mail($toEmail, $encodedSubject, $body, implode("\r\n", $mailHeaders), '-f' . $toEmail);
+
+if ($sent === true) {
+    respond(true, 'Thanks, your enquiry has been sent. Our team will reach out shortly, usually within one business day.');
 }
 
-respond(false, "Sorry, we couldn't send your enquiry right now. Please call or WhatsApp us directly.", 500);
+$mailError = error_get_last();
+error_log('[contact.php] mail() failed' . ($mailError ? ': ' . $mailError['message'] : ''));
+respond(false, "Sorry, we couldn't send your enquiry right now. Please try again in a few minutes, or call or WhatsApp us directly.", 500);

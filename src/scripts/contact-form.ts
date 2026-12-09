@@ -1,6 +1,22 @@
 import { trackEvent } from "./analytics";
 
+// contact.php sits at the site root (public/contact.php -> dist/contact.php
+// -> public_html/contact.php on HostGator), so a root-relative URL always
+// reaches it, whichever page the form is on.
+const ENDPOINT = "/contact.php";
+const HONEYPOT = "apx_hp_check";
+const REQUEST_TIMEOUT_MS = 20000;
+
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const FIELDS = ["first_name", "last_name", "email", "mobile", "destination", "message", "consent"] as const;
+type Field = (typeof FIELDS)[number];
+
+const MSG_SUCCESS = "Thanks, your enquiry has been sent. Our team will reach out shortly, usually within one business day.";
+const MSG_FAILURE =
+  "Sorry, we couldn't send your enquiry right now. Please try again in a few minutes, or call or WhatsApp us directly.";
+const MSG_TIMEOUT =
+  "This is taking too long. Please check your connection and try again, or call or WhatsApp us directly.";
+const MSG_FIX = "Please fix the highlighted fields and try again.";
 
 function encode(data: Record<string, string>) {
   return Object.entries(data)
@@ -8,15 +24,30 @@ function encode(data: Record<string, string>) {
     .join("&");
 }
 
-function setFieldError(form: HTMLFormElement, name: string, message: string | null) {
+function setFieldError(form: HTMLFormElement, name: Field, message: string | null) {
   const errorEl = form.querySelector<HTMLElement>(`[data-error-for="${name}"]`);
   const input = form.querySelector<HTMLElement>(`#${name}`);
   if (errorEl) {
     errorEl.textContent = message ?? "";
     errorEl.classList.toggle("hidden", !message);
   }
-  input?.classList.toggle("border-amber", Boolean(message));
-  input?.classList.toggle("border-line", !message);
+  if (input) {
+    input.classList.toggle("border-amber", Boolean(message));
+    input.classList.toggle("border-line", !message);
+    if (message) input.setAttribute("aria-invalid", "true");
+    else input.removeAttribute("aria-invalid");
+  }
+}
+
+type Tone = "success" | "error";
+
+function showStatus(statusEl: HTMLElement | null, tone: Tone, text: string) {
+  if (!statusEl) return;
+  statusEl.textContent = text;
+  statusEl.className =
+    tone === "success"
+      ? "rounded-lg bg-brand-tint px-4 py-3 text-sm font-medium text-brand-deep"
+      : "rounded-lg bg-amber-tint px-4 py-3 text-sm font-medium text-amber";
 }
 
 function initContactForm() {
@@ -25,43 +56,38 @@ function initContactForm() {
 
   const statusEl = form.querySelector<HTMLElement>("[data-form-status]");
   const submitBtn = form.querySelector<HTMLButtonElement>("button[type=submit]");
+  const submitLabel = submitBtn?.textContent?.trim() || "Submit Enquiry";
   const destinations = Array.from(
     form.querySelectorAll<HTMLOptionElement>("#destination option[value]:not([value=''])")
   ).map((o) => o.value);
-  const fieldNames = ["first_name", "last_name", "email", "mobile", "destination", "message"];
+
+  let sending = false;
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
+    if (sending) return;
+
     const data = new FormData(form);
+    FIELDS.forEach((n) => setFieldError(form, n, null));
+    if (statusEl) statusEl.className = "hidden";
 
-    fieldNames.forEach((n) => setFieldError(form, n === "first_name" ? "firstName" : n, null));
+    const get = (name: string) => ((data.get(name) as string | null) ?? "").trim();
+    const firstName = get("first_name");
+    const lastName = get("last_name");
+    const email = get("email");
+    const mobile = get("mobile");
+    const destination = get("destination");
+    const message = get("message");
+    const consent = data.get("consent") !== null;
+    const honeypot = get(HONEYPOT);
 
-    if ((data.get("company") as string | null)?.trim()) {
-      if (statusEl) {
-        statusEl.textContent = "Thanks, our team will reach out shortly.";
-        statusEl.className = "rounded-lg bg-brand-tint px-4 py-3 text-sm text-brand-deep";
-      }
-      return;
-    }
+    const errors: [Field, string][] = [];
+    const fail = (field: Field, msg: string) => errors.push([field, msg]);
 
-    const firstName = ((data.get("first_name") as string) || "").trim();
-    const lastName = ((data.get("last_name") as string) || "").trim();
-    const email = ((data.get("email") as string) || "").trim();
-    const mobile = ((data.get("mobile") as string) || "").trim();
-    const destination = ((data.get("destination") as string) || "").trim();
-    const message = ((data.get("message") as string) || "").trim();
-    const consent = data.get("consent");
-
-    let hasError = false;
-    const fail = (field: string, msg: string) => {
-      setFieldError(form, field, msg);
-      hasError = true;
-    };
-
-    if (!firstName) fail("firstName", "Enter your first name.");
-    else if (firstName.length > 100) fail("firstName", "First name is too long.");
-    if (!lastName) fail("lastName", "Enter your last name.");
-    else if (lastName.length > 100) fail("lastName", "Last name is too long.");
+    if (!firstName) fail("first_name", "Enter your first name.");
+    else if (firstName.length > 100) fail("first_name", "First name is too long.");
+    if (!lastName) fail("last_name", "Enter your last name.");
+    else if (lastName.length > 100) fail("last_name", "Last name is too long.");
     if (!email || !EMAIL_RE.test(email)) fail("email", "Enter a valid email address.");
     else if (email.length > 255) fail("email", "Email address is too long.");
     if (!mobile || mobile.replace(/\D/g, "").length < 7) fail("mobile", "Enter a valid mobile number.");
@@ -70,25 +96,33 @@ function initContactForm() {
     else if (!destinations.includes(destination)) fail("destination", "Select a valid destination from the list.");
     if (!message || message.length < 10) fail("message", "Tell us a little more (at least 10 characters).");
     else if (message.length > 2000) fail("message", "Message is too long (max 2000 characters).");
-    if (!consent) fail("message", "Please confirm consent to be contacted.");
+    if (!consent) fail("consent", "Please confirm consent to be contacted.");
 
-    if (hasError) {
-      if (statusEl) {
-        statusEl.textContent = "Please fix the highlighted fields.";
-        statusEl.className = "hidden";
-      }
+    if (errors.length > 0) {
+      errors.forEach(([field, msg]) => setFieldError(form, field, msg));
+      showStatus(statusEl, "error", MSG_FIX);
+      // Bring the first problem into view: on a phone the first-name field
+      // is usually scrolled off-screen by the time someone presses Send.
+      form.querySelector<HTMLElement>(`#${errors[0][0]}`)?.focus();
       return;
     }
 
+    sending = true;
     if (submitBtn) {
       submitBtn.disabled = true;
-      submitBtn.textContent = "Submitting…";
+      submitBtn.textContent = "Sending…";
     }
 
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
     try {
-      const res = await fetch("/contact.php", {
+      const res = await fetch(ENDPOINT, {
         method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          Accept: "application/json",
+        },
         body: encode({
           first_name: firstName,
           last_name: lastName,
@@ -97,34 +131,43 @@ function initContactForm() {
           destination,
           message,
           consent: consent ? "1" : "",
+          // Sent through so contact.php can apply the same check server-side.
+          [HONEYPOT]: honeypot,
         }),
+        signal: controller.signal,
       });
 
-      const result = (await res.json()) as { success: boolean; message: string };
+      // Anything that isn't contact.php's own JSON (a 404 page, a PHP fatal
+      // error, a host error page) is treated as a failure, not a crash.
+      const raw = await res.text();
+      let result: { success?: boolean; message?: string } | null = null;
+      try {
+        result = JSON.parse(raw);
+      } catch {
+        console.error(`[contact] Unexpected response from ${ENDPOINT} (HTTP ${res.status}):`, raw.slice(0, 300));
+      }
 
-      if (statusEl) {
-        if (!res.ok || !result.success) {
-          statusEl.textContent =
-            result.message || "Sorry, we couldn't send your enquiry right now. Please call or WhatsApp us directly.";
-          statusEl.className = "rounded-lg bg-amber-tint px-4 py-3 text-sm text-amber";
-        } else {
-          statusEl.textContent = result.message;
-          statusEl.className = "rounded-lg bg-brand-tint px-4 py-3 text-sm text-brand-deep";
-          trackEvent("form_submit", { form_name: "contact_enquiry" });
-          form.reset();
-        }
+      if (res.ok && result?.success === true) {
+        showStatus(statusEl, "success", result.message || MSG_SUCCESS);
+        trackEvent("form_submit", { form_name: "contact_enquiry" });
+        form.reset();
+      } else {
+        if (result && !result.success) console.error(`[contact] ${ENDPOINT} returned HTTP ${res.status}:`, result.message);
+        showStatus(statusEl, "error", result?.message || MSG_FAILURE);
       }
     } catch (error) {
       console.error("[contact] Failed to submit enquiry:", error);
-      if (statusEl) {
-        statusEl.textContent = "Sorry, we couldn't send your enquiry right now. Please call or WhatsApp us directly.";
-        statusEl.className = "rounded-lg bg-amber-tint px-4 py-3 text-sm text-amber";
-      }
+      const timedOut = error instanceof DOMException && error.name === "AbortError";
+      showStatus(statusEl, "error", timedOut ? MSG_TIMEOUT : MSG_FAILURE);
     } finally {
+      window.clearTimeout(timer);
+      sending = false;
       if (submitBtn) {
         submitBtn.disabled = false;
-        submitBtn.textContent = "Submit Enquiry";
+        submitBtn.textContent = submitLabel;
       }
+      statusEl?.focus({ preventScroll: true });
+      statusEl?.scrollIntoView({ block: "nearest", behavior: "smooth" });
     }
   });
 }
