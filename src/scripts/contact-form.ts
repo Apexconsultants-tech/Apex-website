@@ -24,6 +24,39 @@ function encode(data: Record<string, string>) {
     .join("&");
 }
 
+// HostGator's bot protection sometimes answers a request with HTTP 409 and a
+// tiny page instead of the real response:
+//   <script>document.cookie = "humans_21909=1"; document.location.reload(true)</script>
+// A browser loading a page runs that and reloads; fetch() doesn't, so we do
+// the same by hand. The cookie name's number changes, so it's parsed from
+// the response, and only a strict humans_<digits>=<alphanumeric> pattern is
+// accepted so nothing else from the response is ever written to a cookie.
+const HOST_CHALLENGE_RE = /document\.cookie\s*=\s*["'](humans_\d+)=([A-Za-z0-9]+)/;
+
+function solveHostChallenge(body: string): boolean {
+  const match = HOST_CHALLENGE_RE.exec(body);
+  if (!match) return false;
+  const secure = location.protocol === "https:" ? "; Secure" : "";
+  document.cookie = `${match[1]}=${match[2]}; path=/; SameSite=Lax${secure}`;
+  return true;
+}
+
+// On page load, make a cheap GET to contact.php so that if the host is
+// going to challenge, the cookie is already set before the visitor presses
+// Send. contact.php answers a GET with a small 405 JSON, so this never
+// sends anything. Runs when the browser is idle so it can't slow the page.
+function primeHostCookie() {
+  const run = () => {
+    fetch(ENDPOINT, { method: "GET", headers: { Accept: "application/json" }, cache: "no-store" })
+      .then((res) => res.text())
+      .then((body) => solveHostChallenge(body))
+      .catch(() => {});
+  };
+  const idle = (window as unknown as { requestIdleCallback?: (cb: () => void) => void }).requestIdleCallback;
+  if (idle) idle(run);
+  else window.setTimeout(run, 1500);
+}
+
 function setFieldError(form: HTMLFormElement, name: Field, message: string | null) {
   const errorEl = form.querySelector<HTMLElement>(`[data-error-for="${name}"]`);
   const input = form.querySelector<HTMLElement>(`#${name}`);
@@ -62,6 +95,7 @@ function initContactForm() {
   ).map((o) => o.value);
 
   let sending = false;
+  primeHostCookie();
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -113,37 +147,61 @@ function initContactForm() {
       submitBtn.textContent = "Sending…";
     }
 
-    const controller = new AbortController();
-    const timer = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    const body = encode({
+      first_name: firstName,
+      last_name: lastName,
+      email,
+      mobile,
+      destination,
+      message,
+      consent: consent ? "1" : "",
+      // Sent through so contact.php can apply the same check server-side.
+      [HONEYPOT]: honeypot,
+    });
+
+    const post = async () => {
+      const controller = new AbortController();
+      const timer = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+      try {
+        const res = await fetch(ENDPOINT, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/x-www-form-urlencoded",
+            Accept: "application/json",
+          },
+          body,
+          signal: controller.signal,
+        });
+        return { res, raw: await res.text() };
+      } finally {
+        window.clearTimeout(timer);
+      }
+    };
+
+    const parse = (raw: string): { success?: boolean; message?: string } | null => {
+      try {
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === "object" ? parsed : null;
+      } catch {
+        return null;
+      }
+    };
 
     try {
-      const res = await fetch(ENDPOINT, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded",
-          Accept: "application/json",
-        },
-        body: encode({
-          first_name: firstName,
-          last_name: lastName,
-          email,
-          mobile,
-          destination,
-          message,
-          consent: consent ? "1" : "",
-          // Sent through so contact.php can apply the same check server-side.
-          [HONEYPOT]: honeypot,
-        }),
-        signal: controller.signal,
-      });
+      let { res, raw } = await post();
+      let result = parse(raw);
+
+      // Host bot check: set its cookie and retry exactly once. A second
+      // challenge is not retried again, so this can never loop.
+      if (!result && solveHostChallenge(raw)) {
+        console.warn(`[contact] Host bot check (HTTP ${res.status}); cookie set, retrying once.`);
+        ({ res, raw } = await post());
+        result = parse(raw);
+      }
 
       // Anything that isn't contact.php's own JSON (a 404 page, a PHP fatal
       // error, a host error page) is treated as a failure, not a crash.
-      const raw = await res.text();
-      let result: { success?: boolean; message?: string } | null = null;
-      try {
-        result = JSON.parse(raw);
-      } catch {
+      if (!result) {
         console.error(`[contact] Unexpected response from ${ENDPOINT} (HTTP ${res.status}):`, raw.slice(0, 300));
       }
 
@@ -160,7 +218,6 @@ function initContactForm() {
       const timedOut = error instanceof DOMException && error.name === "AbortError";
       showStatus(statusEl, "error", timedOut ? MSG_TIMEOUT : MSG_FAILURE);
     } finally {
-      window.clearTimeout(timer);
       sending = false;
       if (submitBtn) {
         submitBtn.disabled = false;
