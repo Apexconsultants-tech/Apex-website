@@ -135,7 +135,7 @@ export const aboutSections = {
       "Hands-on visa application and interview coaching",
       "Scholarship identification and application support",
       "Free consultation to help you plan with confidence",
-      "ICEF Agency Status (IAS) certified education agent",
+      "ICEF-accredited education agency (IAS)",
     ],
   },
   vision: {
