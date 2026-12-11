@@ -15,6 +15,7 @@ interface Props { s: ServiceData }
 const { s } = Astro.props;
 const otherServices = services.filter((o) => o.slug !== s.slug);
 const imagePath = serviceImage(s.slug);
+const includesId = s.slug === "financial-assistance" ? "scholarships" : "service-includes";
 ---
 <section class="relative overflow-hidden">
   <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,var(--color-brand-tint),transparent_55%)]"></div>
@@ -40,16 +41,34 @@ const imagePath = serviceImage(s.slug);
   </div>
 </section>
 
-<section class="mx-auto max-w-3xl px-5 py-20 lg:px-8">
-  <Reveal><h2 class="text-2xl font-semibold text-ink">How we support you</h2></Reveal>
-  <div class="mt-5 space-y-4">
-    {s.body.map((p, i) => <Reveal delay={i * 60}><p class="text-ink-soft leading-relaxed">{p}</p></Reveal>)}
+<nav aria-label="On this page" class="border-y border-line bg-surface-2/60">
+  <div class="mx-auto flex max-w-7xl flex-wrap gap-x-6 gap-y-3 px-5 py-4 text-sm font-semibold text-brand-text lg:px-8">
+    <a href={`#${includesId}`} class="underline underline-offset-4">{s.slug === "financial-assistance" ? "Scholarships and funding" : "What's included"}</a>
+    <a href="#service-faqs" class="underline underline-offset-4">FAQs</a>
+    <a href="#related-services" class="underline underline-offset-4">Related services</a>
   </div>
+</nav>
+
+<section class="mx-auto max-w-7xl px-5 py-14 lg:grid lg:grid-cols-[1.65fr_1fr] lg:gap-12 lg:px-8">
+  <div>
+    <h2 class="text-2xl font-semibold text-ink">How we help</h2>
+    <div class="mt-5 space-y-4">
+      {s.body.map((p, i) => <Reveal delay={i * 60}><p class="text-ink-soft leading-relaxed">{p}</p></Reveal>)}
+    </div>
+  </div>
+  <nav aria-label="Study planning resources" class="mt-7 self-start rounded-2xl border border-line bg-surface-2 p-5 lg:mt-0">
+    <h2 class="text-lg font-semibold text-ink">Explore your options</h2>
+    <div class="mt-3 grid divide-y divide-line text-sm font-semibold text-brand-text">
+      <a href="/courses" class="py-3 underline underline-offset-4">Browse courses &rarr;</a>
+      <a href="/partner-universities" class="py-3 underline underline-offset-4">Browse partner universities &rarr;</a>
+      <a href="/destinations" class="py-3 underline underline-offset-4">Compare study destinations &rarr;</a>
+    </div>
+  </nav>
 </section>
 
-<section class="border-y border-line bg-surface-2/60 py-20">
+<section id={includesId} class="scroll-mt-24 border-y border-line bg-surface-2/60 py-14">
   <div class="mx-auto max-w-7xl px-5 lg:px-8">
-    <Reveal><SectionHeading eyebrow="What's included" title="How we support you" /></Reveal>
+    <Reveal><SectionHeading title={s.slug === "financial-assistance" ? "Scholarships and funding support" : "What's included"} /></Reveal>
     <div class="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
       {s.includes.map((inc, i) => (
         <Reveal delay={i * 70}>
@@ -63,19 +82,17 @@ const imagePath = serviceImage(s.slug);
   </div>
 </section>
 
-<section class="mx-auto max-w-3xl px-5 py-20 lg:px-8">
+<section id="service-faqs" class="mx-auto max-w-3xl scroll-mt-24 px-5 py-14 lg:px-8">
   <Reveal><SectionHeading align="center" eyebrow="Common questions" title="FAQs" /></Reveal>
   <Reveal delay={100} class="mt-10"><FaqAccordion items={s.faqs} /></Reveal>
 </section>
 
-<section class="border-t border-line bg-surface-2/60 py-16">
+<section id="related-services" class="scroll-mt-24 border-t border-line bg-surface-2/60 py-14">
   <div class="mx-auto max-w-7xl px-5 lg:px-8">
-    <p class="text-xs font-semibold uppercase tracking-[0.1em] text-ink-faint">Explore more</p>
-    <h2 class="mt-1 text-xl font-semibold text-ink">Other services</h2>
-    <div class="mt-5 flex flex-wrap gap-2">
-      <a href="/#partner-logos" class="rounded-full border border-line bg-surface px-4 py-2 text-xs font-medium text-ink-soft transition-colors hover:border-brand hover:text-brand">Partner Universities</a>
+    <h2 class="text-2xl font-semibold text-ink">Related services</h2>
+    <div class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {otherServices.map((o) => (
-        <a href={`/${o.slug}`} class="rounded-full border border-line bg-surface px-4 py-2 text-xs font-medium text-ink-soft transition-colors hover:border-brand hover:text-brand">{o.name}</a>
+        <a href={`/${o.slug}`} class="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-3 text-sm font-semibold text-brand-text hover:border-brand">{o.name}<span aria-hidden="true">&rarr;</span></a>
       ))}
     </div>
   </div>

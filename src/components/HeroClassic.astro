@@ -63,15 +63,14 @@ import { contact } from "@/lib/site-config";
         </div>
       </div>
 
-      <div class="flex items-center justify-center animate-hero-in" style="animation-delay: 120ms">
+      <div class="order-3 flex items-center justify-center animate-hero-in lg:order-none" style="animation-delay: 120ms">
         <div class="relative mx-auto aspect-square w-full max-w-xs sm:max-w-sm lg:max-w-md">
           <Globe />
         </div>
       </div>
-    </div>
-
-    <div class="relative z-10 mt-20 animate-hero-in lg:mt-24" style="animation-delay: 200ms">
-      <CourseFinder />
+      <div class="relative z-10 lg:col-span-2">
+        <CourseFinder />
+      </div>
     </div>
 
     <div class="mt-14 animate-hero-in" style="animation-delay: 260ms">
