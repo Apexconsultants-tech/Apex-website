@@ -4,12 +4,28 @@ import { img } from "@/lib/images";
 import { icef } from "@/lib/site-config";
 ---
 
-<div class="flex flex-wrap items-center gap-x-6 gap-y-4 rounded-2xl border border-line bg-surface p-5 sm:flex-nowrap sm:p-6">
-  <Image src={img("/images/brand/icef-accredited-badge.webp")} alt="ICEF Accredited Agency badge" width={80} height={92} loading="lazy" class="h-auto w-14 shrink-0 sm:w-16" />
-  <div class="min-w-0 flex-1">
-    <h2 class="text-lg font-semibold text-ink sm:text-xl">IAS <span class="text-brand">Accredited Agency Status</span></h2>
-    <p class="mt-1 text-sm text-ink-soft">Apex holds ICEF Agency Status, a recognised accreditation for international education agencies. IAS #{icef.iasId}.</p>
-    <a href="/student-guidance-ethics-complaints" class="mt-2 inline-block text-sm font-medium text-brand-text underline underline-offset-4">Student guidance and ethics</a>
+<div class="rounded-2xl border border-line bg-surface p-5 sm:p-7">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <h2 class="text-xl font-semibold text-ink sm:text-2xl">Accreditation, training and membership</h2>
+      <a href="/student-guidance-ethics-complaints" class="mt-2 inline-block text-sm font-medium text-brand-text underline underline-offset-4">Student guidance and ethics &rarr;</a>
+    </div>
   </div>
-  <a href={icef.certificateUrl} target="_blank" rel="noopener noreferrer" class="shrink-0 rounded-full border border-brand px-4 py-2.5 text-sm font-semibold text-brand-text hover:bg-brand-tint">Verify accreditation <span aria-hidden="true">&nearr;</span></a>
+  <div class="mt-5 grid divide-y divide-line border-t border-line sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+    <div class="flex flex-col items-start gap-2 px-2 py-4 sm:px-5">
+      <Image src={img("/images/brand/icef-accredited-lg.webp")} alt="ICEF Accredited Agency badge" width={114} height={132} loading="lazy" class="h-16 w-auto object-contain" />
+      <h3 class="text-sm font-semibold text-ink">IAS Accredited Agency Status</h3>
+      <a href={icef.certificateUrl} target="_blank" rel="noopener noreferrer" class="text-sm text-brand-text underline underline-offset-4">Verify IAS #{icef.iasId} <span aria-hidden="true">&nearr;</span></a>
+    </div>
+    <div class="flex flex-col items-start gap-2 px-2 py-4 sm:px-5">
+      <Image src={img("/images/brand/british-council-lg.webp")} alt="British Council logo" width={210} height={75} loading="lazy" class="h-16 w-full max-w-40 object-contain object-left" />
+      <h3 class="text-sm font-semibold text-ink">British Council</h3>
+      <p class="text-sm text-ink-soft">UK agent and counsellor training</p>
+    </div>
+    <div class="flex flex-col items-start gap-2 px-2 py-4 sm:px-5">
+      <img src="/images/brand/yedab-lg.svg" alt="YEDAB logo" width="320" height="220" loading="lazy" class="h-16 w-auto object-contain" />
+      <h3 class="text-sm font-semibold text-ink">YEDAB</h3>
+      <p class="text-sm text-ink-soft">Association member</p>
+    </div>
+  </div>
 </div>

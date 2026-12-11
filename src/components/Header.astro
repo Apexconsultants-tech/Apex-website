@@ -3,6 +3,10 @@ import { contact, destinations, serviceLinks } from "@/lib/site-config";
 import { flagSize } from "@/lib/flags";
 
 const primaryDestinations = destinations.slice(0, 8);
+const serviceGroups = [
+  { title: "Plan your studies", slugs: ["course-guidance", "career-counseling", "test-preparation", "financial-assistance"] },
+  { title: "Apply and prepare", slugs: ["admission-guidance", "student-visa-assistance", "pre-departure-after-arrival"] },
+].map((group) => ({ ...group, links: serviceLinks.filter((service) => group.slugs.includes(service.slug)) }));
 ---
 <header data-header class="sticky top-0 z-50 border-b border-line/70 bg-surface/95 backdrop-blur supports-[backdrop-filter]:bg-surface/80">
   <div class="flex items-center justify-between gap-6 py-2 pl-3 pr-5 lg:py-2.5 lg:pl-4 lg:pr-[43px]">
@@ -63,16 +67,30 @@ const primaryDestinations = destinations.slice(0, 8);
       </div>
     </div>
 
-    <div class="group relative shrink-0">
-      <a href="/#services" class="flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded-full py-1.5 pl-4 pr-3 text-sm font-semibold text-white transition-colors hover:bg-white/15">
+    <div data-services-menu class="group relative shrink-0">
+      <button type="button" data-services-trigger aria-controls="desktop-services" aria-expanded="false" class="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full py-1.5 pl-4 pr-3 text-sm font-semibold text-white transition-colors hover:bg-white/15 aria-expanded:bg-white/15">
         Services
-        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
-      </a>
-      <div class="invisible absolute left-1/2 top-full z-10 w-72 -translate-x-1/2 pt-3 opacity-0 transition-all duration-150 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
-        <div class="flex flex-col gap-1 rounded-xl border border-line bg-surface p-3 shadow-lg shadow-ink/5">
-          {serviceLinks.map((s) => (
-            <a href={`/${s.slug}`} class="rounded-md px-3 py-2 text-sm text-ink-soft transition-colors hover:bg-brand-tint hover:text-brand">{s.label}</a>
-          ))}
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="motion-safe:transition-transform group-data-[open]:rotate-180"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+      </button>
+      <div id="desktop-services" class="invisible absolute left-1/2 top-full z-10 w-[34rem] -translate-x-1/2 pt-3 opacity-0 group-data-[open]:visible group-data-[open]:opacity-100 motion-safe:transition-[opacity,visibility] motion-safe:duration-200">
+        <div class="overflow-hidden rounded-2xl border border-emerald-100 bg-surface shadow-xl shadow-ink/15">
+          <div class="grid grid-cols-2 gap-4 p-5">
+            {serviceGroups.map((group) => (
+              <div>
+                <p class="border-b border-line px-2 pb-2 text-sm font-semibold text-brand-text">{group.title}</p>
+                <ul class="mt-2 grid gap-1">
+                  {group.links.map((service) => (
+                    <li><a href={`/${service.slug}`} class="block rounded-lg px-2 py-2 text-sm font-medium text-ink hover:bg-emerald-50 hover:text-brand-text">{service.label}</a></li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+          <div class="flex flex-wrap gap-x-5 gap-y-2 border-t border-line bg-emerald-50/60 px-5 py-4 text-sm font-semibold text-brand-text">
+            <a href="/student-services" class="underline underline-offset-4">All services &rarr;</a>
+            <a href="/courses" class="hover:underline">Courses</a>
+            <a href="/partner-universities" class="hover:underline">Universities</a>
+          </div>
         </div>
       </div>
     </div>
@@ -82,7 +100,7 @@ const primaryDestinations = destinations.slice(0, 8);
     <a href="/contact-us" class="shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-white/15">Contact Us</a>
   </nav>
 
-  <nav id="mobile-nav" class="hidden border-t border-line bg-surface px-5 pb-6 pt-2 xl:hidden" aria-label="Mobile">
+  <nav id="mobile-nav" class="hidden max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-line bg-surface px-5 pb-6 pt-2 xl:hidden" aria-label="Mobile">
     <a href="/" class="block py-3 text-sm font-medium text-ink">Home</a>
     <a href="/courses" class="block py-3 text-sm font-medium text-ink">Courses</a>
 
@@ -106,14 +124,22 @@ const primaryDestinations = destinations.slice(0, 8);
     </div>
 
     <button type="button" data-mobile-section-toggle aria-controls="mobile-sub-services" aria-expanded="false" class="flex w-full items-center justify-between py-3 text-left text-sm font-medium text-ink">
-      What We Do
+      Services
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
     </button>
-    <div id="mobile-sub-services" class="hidden pb-2 pl-2">
-      <div class="flex flex-col gap-1">
-        {serviceLinks.map((s) => (
-          <a href={`/${s.slug}`} class="rounded-md px-2 py-2 text-sm text-ink-soft">{s.label}</a>
+    <div id="mobile-sub-services" class="hidden pb-3">
+      <div class="grid gap-3 rounded-xl bg-emerald-50/70 p-3 sm:grid-cols-2">
+        {serviceGroups.map((group) => (
+          <div>
+            <p class="px-2 text-sm font-semibold text-brand-text">{group.title}</p>
+            {group.links.map((service) => <a href={`/${service.slug}`} class="block rounded-lg px-2 py-2 text-sm text-ink hover:bg-surface">{service.label}</a>)}
+          </div>
         ))}
+        <div class="flex flex-wrap gap-3 border-t border-line px-2 pt-3 text-sm font-semibold text-brand-text sm:col-span-2">
+          <a href="/student-services" class="underline underline-offset-4">All services &rarr;</a>
+          <a href="/courses">Courses</a>
+          <a href="/partner-universities">Universities</a>
+        </div>
       </div>
     </div>
 

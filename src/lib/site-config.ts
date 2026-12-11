@@ -23,7 +23,7 @@ export const contact = {
   phoneHref: "tel:+923346668227",
   whatsappHref: "https://api.whatsapp.com/send/?phone=923346668227&text=Hi&type=phone_number",
   email: "info@apexconsultants.org",
-  hours: "Monday to Saturday, 10 am to 6 pm (Pakistan time)",
+  hours: "Monday to Saturday, 10 am to 6 pm",
 };
 
 export const socials = {
@@ -55,7 +55,7 @@ export const offices = [
     name: "Hyderabad",
     address: "Office No. 02, Mezzanine Floor, Auto Bhan Tower, Auto Bhan Road, Hyderabad, Pakistan",
     countryCode: "PK",
-    hours: null,
+    hours: "10 am to 6 pm",
     mapQuery: "Auto+Bhan+Tower+Auto+Bhan+Road+Hyderabad+Pakistan",
     mapZoom: 16,
   },
@@ -64,7 +64,7 @@ export const offices = [
     name: "United Kingdom",
     address: "Office No. 79, Atlantic Business Centre, Atlantic Street, Altrincham, Greater Manchester, WA14 5NQ, United Kingdom",
     countryCode: "GB",
-    hours: null,
+    hours: "9:30 am to 7 pm",
     mapQuery: "Atlantic+Business+Centre+Atlantic+Street+Altrincham+WA14+5NQ+United+Kingdom",
     mapZoom: 16,
   },

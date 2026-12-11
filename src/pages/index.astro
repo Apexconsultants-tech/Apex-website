@@ -12,6 +12,7 @@ import TestimonialCarousel from "@/components/TestimonialCarousel.astro";
 import TiltCard from "@/components/TiltCard.astro";
 import JourneyIcon from "@/components/icons/JourneyIcon.astro";
 import { destinationPhoto, destinations } from "@/lib/destinations-data";
+import { destinationPhotoDescriptions } from "@/lib/destination-photos.server";
 import { flagSize } from "@/lib/flags";
 import { contact, homeServiceHighlights, offices, testimonials, site } from "@/lib/site-config";
 
@@ -90,7 +91,7 @@ const hero = await heroPreload("/images/stock/hero-cinematic-bg.webp", {
               <a href={`/${d.slug}`} class="group block">
                 <TiltCard class="relative aspect-[4/3] overflow-hidden rounded-2xl border-2 border-dashed border-white/25 shadow-xl shadow-black/25 transition-all hover:shadow-2xl hover:shadow-black/40 group-hover:border-white/50" max={5}>
                   <div class="absolute inset-0 scale-110 transition-transform duration-700 group-hover:scale-[1.18]">
-                    <Image src={img(destinationPhoto(d.slug))} alt={`${d.name} skyline`} loading="lazy" widths={[320, 480, 640]} sizes="(min-width: 1024px) 22vw, (min-width: 640px) 30vw, 45vw" class="h-full w-full object-cover" />
+                    <Image src={img(destinationPhoto(d.slug))} alt={destinationPhotoDescriptions[d.slug]?.[0] ?? d.name} loading="lazy" widths={[320, 480, 640]} sizes="(min-width: 1024px) 22vw, (min-width: 640px) 30vw, 45vw" class="h-full w-full object-cover" />
                   </div>
                   <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent"></div>
                   <div class="absolute left-3 top-3 rotate-[-6deg] rounded-sm border border-white/70 bg-white/90 p-1 shadow-sm transition-transform group-hover:rotate-0">
@@ -214,10 +215,13 @@ const hero = await heroPreload("/images/stock/hero-cinematic-bg.webp", {
     </Reveal>
   </section>
 
-  <section id="faqs" class="cv-auto relative overflow-hidden border-t border-line bg-surface-2/60 py-20" style="--cv-size: 1370px">
-    <div class="relative mx-auto max-w-3xl px-5 lg:px-8">
-      <Reveal><SectionHeading align="center" eyebrow="Common questions" title="Visa FAQs" /></Reveal>
-      <Reveal delay={100} class="mt-10"><FaqAccordion /></Reveal>
+  <section id="faqs" class="border-t border-line bg-gradient-to-br from-emerald-50 via-surface to-sky-50 py-12 lg:py-16">
+    <div class="mx-auto grid max-w-7xl gap-6 px-5 lg:grid-cols-[0.65fr_1.65fr] lg:gap-10 lg:px-8">
+      <div class="self-start">
+        <SectionHeading title="Visa FAQs" />
+        <a href="/faqs" class="mt-4 inline-block text-sm font-semibold text-brand-text underline underline-offset-4">See all questions &rarr;</a>
+      </div>
+      <FaqAccordion />
     </div>
   </section>
 

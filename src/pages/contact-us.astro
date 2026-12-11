@@ -54,7 +54,7 @@ const hero = await heroPreload("/images/stock/advisor-consultation.webp", {
             <strong class="text-ink">Karachi</strong>, <strong class="text-ink">Hyderabad</strong>,
             and the <strong class="text-ink">UK</strong> are ready to help with transparent, student-first guidance.
           </p>
-          <p class="mt-4 text-ink-soft">Call our helpline, message us on WhatsApp, or send an enquiry. We typically respond during office hours: <strong class="text-ink">{contact.hours}</strong>.</p>
+          <p class="mt-4 text-ink-soft">Call our helpline, message us on WhatsApp, or send an enquiry. <a href="#offices" class="font-semibold text-brand-text underline underline-offset-4">See hours for each office</a>.</p>
           <div class="mt-8 flex flex-wrap gap-3">
             <a href={contact.phoneHref} data-track="phone_click" class="rounded-full bg-gradient-to-b from-brand to-brand-deep px-6 py-3 text-sm font-semibold text-white shadow-md shadow-brand/20 transition-all hover:-translate-y-0.5 hover:shadow-xl hover:shadow-brand/30">{contact.phoneDisplay}</a>
             <a href={contact.whatsappHref} data-track="whatsapp_click" target="_blank" rel="noopener noreferrer" class="rounded-full border border-line px-6 py-3 text-sm font-semibold text-ink transition-all hover:-translate-y-0.5 hover:border-brand hover:text-brand">Chat on WhatsApp</a>
