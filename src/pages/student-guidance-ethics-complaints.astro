@@ -3,6 +3,7 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
 import Breadcrumb from "@/components/Breadcrumb.astro";
 import JsonLd from "@/components/JsonLd.astro";
 import { breadcrumbJsonLd } from "@/lib/structured-data";
+import { offices } from "@/lib/site-config";
 
 const title = "Student Guidance, Ethics & Complaints";
 const description =
@@ -141,20 +142,12 @@ const complaintSteps = [
         <div id="contact">
           <h2 class="text-xl font-semibold text-ink">Contact</h2>
           <ul class="mt-3 space-y-3">
-            <li>
-              <strong class="block text-ink">UK Office</strong>
-              Office No. 79, Atlantic Business Centre, Atlantic Street, Broadheath, Altrincham, Greater
-              Manchester, WA14 5NQ, United Kingdom
-            </li>
-            <li>
-              <strong class="block text-ink">Head Office (Pakistan)</strong>
-              Office no. 601, 6th Floor, Business Centre, Shahrah-e-Faisal, PECHS Block 6, Karachi,
-              Pakistan
-            </li>
-            <li>
-              <strong class="block text-ink">Pakistan Offices</strong>
-              Karachi | Hyderabad
-            </li>
+            {offices.map((office) => (
+              <li>
+                <strong class="block text-ink">{office.name}</strong>
+                {office.address}
+              </li>
+            ))}
             <li>
               <strong class="block text-ink">Email</strong>
               <a href="mailto:info@apexconsultants.org" class="font-semibold text-brand-text underline underline-offset-2 hover:decoration-2">info@apexconsultants.org</a>

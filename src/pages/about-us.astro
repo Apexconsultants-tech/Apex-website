@@ -151,15 +151,12 @@ const hero = await heroPreload("/images/gallery/best-consultancy-for-abroad-stud
                 <li class="text-sm text-ink-soft">
                   <strong class="block text-ink">{o.name}</strong>
                   {o.address}
+                  {o.hours && <span class="mt-1 block">{o.hours}</span>}
                 </li>
               ))}
               <li class="text-sm text-ink-soft">
                 <strong class="block text-ink">Email</strong>
                 <a href={`mailto:${contact.email}`} class="hover:text-brand">{contact.email}</a>
-              </li>
-              <li class="text-sm text-ink-soft">
-                <strong class="block text-ink">Hours</strong>
-                {contact.hours}
               </li>
             </ul>
             <a href="/contact-us" class="mt-6 inline-flex rounded-full bg-gradient-to-b from-brand to-brand-deep px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-brand/20 transition-all hover:-translate-y-0.5 hover:shadow-xl hover:shadow-brand/30">Get in touch</a>

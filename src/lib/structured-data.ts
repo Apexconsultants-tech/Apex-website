@@ -18,11 +18,11 @@ export function organizationJsonLd() {
       identifier: icef.iasId,
       url: icef.certificateUrl,
     },
-    address: offices.slice(0, 3).map((o) => ({
+    address: offices.map((o) => ({
       "@type": "PostalAddress",
       name: o.name,
       streetAddress: o.address,
-      addressCountry: "PK",
+      addressCountry: o.countryCode,
     })),
   };
 }
@@ -37,6 +37,7 @@ export function localBusinessJsonLd() {
     url: site.url,
     telephone: contact.phoneDisplay,
     email: contact.email,
+    openingHours: "Mo-Sa 10:00-18:00",
     address: {
       "@type": "PostalAddress",
       streetAddress: karachi.address,

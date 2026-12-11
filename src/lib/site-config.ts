@@ -23,7 +23,7 @@ export const contact = {
   phoneHref: "tel:+923346668227",
   whatsappHref: "https://api.whatsapp.com/send/?phone=923346668227&text=Hi&type=phone_number",
   email: "info@apexconsultants.org",
-  hours: "Monday to Friday, 10am to 6pm",
+  hours: "Monday to Saturday, 10 am to 6 pm (Pakistan time)",
 };
 
 export const socials = {
@@ -36,6 +36,8 @@ export const offices = [
     id: "karachi-head-office",
     name: "Karachi (Head Office)",
     address: "Office no. 601, 6th Floor, Business Centre, Shahrah-e-Faisal, PECHS Block 6, Karachi, Pakistan",
+    countryCode: "PK",
+    hours: contact.hours,
     mapQuery: "Business+Centre+Shahrah-e-Faisal+PECHS+Block+6+Karachi+Pakistan",
     mapZoom: 15,
   },
@@ -43,22 +45,28 @@ export const offices = [
     id: "karachi-gulshan",
     name: "Karachi (Gulshan-e-Iqbal)",
     address: "Office no. 301, 3rd Floor, Crown Square, Block 13A, Gulshan-e-Iqbal, Karachi 75300, Pakistan",
+    countryCode: "PK",
+    hours: contact.hours,
     mapQuery: "Crown+Square+Block+13A+Gulshan-e-Iqbal+Karachi+75300+Pakistan",
     mapZoom: 15,
   },
   {
     id: "hyderabad",
     name: "Hyderabad",
-    address: "Auto Bhan Tower, Auto Bhan Road, Mezzanine Floor, Hyderabad, Pakistan",
+    address: "Office No. 02, Mezzanine Floor, Auto Bhan Tower, Auto Bhan Road, Hyderabad, Pakistan",
+    countryCode: "PK",
+    hours: null,
     mapQuery: "Auto+Bhan+Tower+Auto+Bhan+Road+Hyderabad+Pakistan",
     mapZoom: 16,
   },
   {
     id: "uk",
     name: "United Kingdom",
-    address: "International office support for UK admissions, student visas, and post-arrival guidance.",
-    mapQuery: "London+United+Kingdom",
-    mapZoom: 11,
+    address: "Office No. 79, Atlantic Business Centre, Atlantic Street, Altrincham, Greater Manchester, WA14 5NQ, United Kingdom",
+    countryCode: "GB",
+    hours: null,
+    mapQuery: "Atlantic+Business+Centre+Atlantic+Street+Altrincham+WA14+5NQ+United+Kingdom",
+    mapZoom: 16,
   },
 ] as const;
 

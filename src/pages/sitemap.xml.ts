@@ -30,6 +30,7 @@ export const GET: APIRoute = () => {
     { url: `${base}/about-us`, lastModified: now, changeFrequency: "monthly", priority: 0.8 },
     { url: `${base}/contact-us`, lastModified: now, changeFrequency: "monthly", priority: 0.8 },
     { url: `${base}/courses`, lastModified: now, changeFrequency: "weekly", priority: 0.7 },
+    { url: `${base}/scholarships`, lastModified: now, changeFrequency: "monthly", priority: 0.7 },
     { url: `${base}/destinations`, lastModified: now, changeFrequency: "weekly", priority: 0.8 },
     { url: `${base}/faqs`, lastModified: now, changeFrequency: "monthly", priority: 0.6 },
     { url: `${base}/success-stories`, lastModified: now, changeFrequency: "weekly", priority: 0.6 },

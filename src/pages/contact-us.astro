@@ -29,7 +29,7 @@ const quickCards: QuickCard[] = [
   { title: "Helpline", value: contact.phoneDisplay, href: contact.phoneHref, track: "phone_click", icon: "phone" },
   { title: "Email Us", value: contact.email, href: `mailto:${contact.email}`, icon: "email" },
   { title: "WhatsApp", value: "Quick chat with our team", href: contact.whatsappHref, external: true, track: "whatsapp_click", icon: "whatsapp" },
-  { title: "Office Hours", value: contact.hours, icon: "clock" },
+  { title: "Karachi Office Hours", value: contact.hours, icon: "clock" },
 ];
 
 const hero = await heroPreload("/images/stock/advisor-consultation.webp", {
@@ -104,7 +104,7 @@ const hero = await heroPreload("/images/stock/advisor-consultation.webp", {
     </div>
   </section>
 
-  <section class="mx-auto max-w-7xl px-5 py-20 lg:px-8">
+  <section id="offices" class="mx-auto max-w-7xl scroll-mt-24 px-5 py-20 lg:px-8">
     <Reveal><SectionHeading align="center" eyebrow="Find us" title="Our office locations" /></Reveal>
     <Reveal delay={120} class="mt-10"><OfficeLocations /></Reveal>
   </section>

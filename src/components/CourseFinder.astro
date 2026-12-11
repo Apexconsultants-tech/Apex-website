@@ -1,35 +1,37 @@
 ---
-import { courseCountries } from "@/lib/courses-data";
+import CatalogSearch from "@/components/CatalogSearch.astro";
 
-const countries = courseCountries.filter((country) => country !== "All countries");
-const fieldClass = "mt-1.5 h-12 w-full rounded-xl border border-line bg-surface px-3 text-base text-ink placeholder:text-ink-faint focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20";
+const tabs = [
+  { key: "courses", label: "Courses", href: "/courses" },
+  { key: "universities", label: "Universities", href: "/partner-universities" },
+  { key: "scholarships", label: "Scholarships", href: "/scholarships" },
+] as const;
 ---
 
-<section id="course-search" class="scroll-mt-24 rounded-2xl border border-line bg-surface shadow-xl shadow-black/20" aria-labelledby="course-finder-title">
-  <h2 id="course-finder-title" class="sr-only">Find a course</h2>
-  <nav aria-label="Study resources" class="grid grid-cols-3 gap-0.5 border-b border-line px-3 sm:flex sm:gap-6 sm:px-6">
-    <a href="#course-search" aria-current="location" class="border-b-2 border-brand px-1 py-3.5 text-center text-sm font-semibold text-brand-text sm:px-3">Courses</a>
-    <a href="/partner-universities" class="border-b-2 border-transparent px-1 py-3.5 text-center text-sm font-medium text-ink-soft hover:border-line hover:text-brand-text sm:px-3">Universities</a>
-    <a href="/financial-assistance#scholarships" class="border-b-2 border-transparent px-1 py-3.5 text-center text-sm font-medium text-ink-soft hover:border-line hover:text-brand-text sm:px-3">Scholarships</a>
-  </nav>
-  <div class="p-4 sm:p-6">
-    <form action="/courses" method="get" role="search" aria-labelledby="course-finder-title" class="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] sm:items-end">
-      <label class="min-w-0 text-sm font-medium text-ink">
-        Course or subject
-        <input type="search" name="q" placeholder="e.g. Engineering" class={fieldClass} />
-      </label>
-      <label class="min-w-0 text-sm font-medium text-ink">
-        Location
-        <select name="country" class={fieldClass}>
-          <option value="">All countries</option>
-          {countries.map((country) => <option value={country}>{country}</option>)}
-        </select>
-      </label>
-      <button type="submit" class="flex h-12 items-center justify-center gap-2 rounded-xl bg-brand-deep px-5 text-sm font-semibold text-white transition-colors hover:bg-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2" /><path d="m21 21-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
-        Search courses
-      </button>
-    </form>
-    <a href="/destinations" class="mt-4 inline-block text-sm font-semibold text-brand-text underline underline-offset-4">Explore all study destinations</a>
+<section id="course-search" data-search-tabs class="scroll-mt-24 rounded-2xl border border-emerald-100 bg-surface shadow-xl shadow-black/20" aria-labelledby="course-finder-title">
+  <h2 id="course-finder-title" class="sr-only">Search study options</h2>
+  <div data-tab-list class="grid grid-cols-3 gap-1 rounded-t-2xl border-b border-line bg-emerald-50/70 px-3 sm:px-6">
+    {tabs.map((tab, index) => (
+      <a id={`search-tab-${tab.key}`} data-search-tab href={tab.href} aria-current={index === 0 ? "true" : undefined} aria-controls={`search-panel-${tab.key}`} class="search-tab border-b-2 border-transparent px-1 py-4 text-center text-sm font-semibold text-ink-soft hover:text-brand-text">
+        {tab.label}
+      </a>
+    ))}
   </div>
+  {tabs.map((tab, index) => (
+    <div id={`search-panel-${tab.key}`} data-search-panel hidden={index !== 0} aria-labelledby={`search-tab-${tab.key}`} class="p-4 sm:p-6">
+      <CatalogSearch kind={tab.key} />
+    </div>
+  ))}
 </section>
+
+<style>
+  .search-tab[aria-current="true"],
+  .search-tab[aria-selected="true"] {
+    border-color: var(--color-brand);
+    color: var(--color-brand-text);
+  }
+</style>
+
+<script>
+  import "@/scripts/search-tabs";
+</script>

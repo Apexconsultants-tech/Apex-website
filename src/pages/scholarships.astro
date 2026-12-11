@@ -1,0 +1,49 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import Breadcrumb from "@/components/Breadcrumb.astro";
+import CatalogSearch from "@/components/CatalogSearch.astro";
+import { destinations } from "@/lib/destinations-data";
+
+const awards = destinations.flatMap((destination) => destination.scholarships.map((text) => {
+  const separator = text.indexOf(", ");
+  const name = separator < 0 ? text : text.slice(0, separator);
+  const detail = separator < 0 ? "" : text.slice(separator + 2);
+  const levels = [
+    /(?:undergraduate|bachelor(?:'s|s)?)/i.test(text) && "undergraduate",
+    /(?:postgraduate|master(?:'s|s)?)/i.test(text) && "postgraduate",
+    /(?:phd|doctoral|doctorate)/i.test(text) && "research",
+  ].filter(Boolean).join(" ");
+  return { destination, text, name, detail, levels };
+}));
+---
+
+<BaseLayout title="Study Abroad Scholarships" description="Browse funding options listed in Apex's destination guides by scholarship, qualification, and location." canonical="/scholarships">
+  <section class="mx-auto max-w-7xl px-5 py-12 lg:px-8">
+    <Breadcrumb current="Scholarships" />
+    <h1 class="mt-6 text-4xl font-semibold text-ink sm:text-5xl">Study abroad scholarships</h1>
+    <p class="mt-4 max-w-2xl leading-relaxed text-ink-soft">Explore funding options from our destination guides. Confirm eligibility and application dates with the award provider.</p>
+    <div data-catalog-results data-catalog-label="funding option" class="mt-8">
+      <div class="rounded-2xl border border-line bg-surface p-5 sm:p-6">
+        <CatalogSearch kind="scholarships" />
+      </div>
+      <p data-catalog-status aria-live="polite" class="mt-5 text-sm text-ink-soft">{awards.length} funding options found</p>
+      <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {awards.map(({ destination, text, name, detail, levels }) => (
+          <article data-catalog-row data-keywords={text} data-country={destination.name} data-levels={levels} class="rounded-xl border border-line bg-surface p-5">
+            <p class="text-xs font-semibold uppercase tracking-wide text-brand-text">{destination.name}</p>
+            <h2 class="mt-2 text-lg font-semibold text-ink">{name}</h2>
+            {detail && <p class="mt-2 text-sm leading-relaxed text-ink-soft">{detail}</p>}
+            <p data-level-note hidden class="mt-2 text-sm font-medium text-ink-soft">Qualification to confirm with the provider</p>
+            <a href={`/${destination.slug}#funding`} class="mt-4 inline-block text-sm font-semibold text-brand-text underline underline-offset-4">Read the funding guide &rarr;</a>
+          </article>
+        ))}
+      </div>
+      <p data-catalog-empty hidden class="mt-6 text-sm text-ink-soft">No funding options match these filters.</p>
+      <a href="/financial-assistance#scholarships" class="mt-7 inline-block text-sm font-semibold text-brand-text underline underline-offset-4">Get scholarship application guidance &rarr;</a>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  import "@/scripts/catalog-results";
+</script>

@@ -1,0 +1,52 @@
+---
+import { courseCountries } from "@/lib/courses-data";
+import { destinations } from "@/lib/destinations-data";
+import { partnerLogos } from "@/lib/partner-logo-data";
+import { partnerUniversities } from "@/lib/universities-data";
+
+interface Props { kind: "courses" | "universities" | "scholarships"; }
+const { kind } = Astro.props;
+const courses = kind === "courses";
+const universities = kind === "universities";
+const label = courses ? "Course" : universities ? "University" : "Scholarship";
+const action = universities ? "/partner-universities" : `/${kind}`;
+const countries = courses
+  ? courseCountries.filter((country) => country !== "All countries")
+  : universities
+    ? [...new Set([...partnerUniversities, ...partnerLogos].map((item) => item.country))].sort()
+    : destinations.filter((destination) => destination.scholarships.length).map((destination) => destination.name).sort();
+const fieldClass = "mt-1 h-12 w-full rounded-lg border border-line bg-surface px-3 text-base text-ink placeholder:text-ink-faint focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20";
+---
+
+<form action={action} method="get" role="search" aria-label={`Search ${kind}`} data-catalog-form>
+  <div class:list={["grid gap-3", universities ? "sm:grid-cols-2" : "sm:grid-cols-[1.25fr_1fr_1fr]"]}>
+    <label class="min-w-0 text-sm font-medium text-ink">
+      {label}
+      <input name="q" type="search" placeholder={courses ? "e.g. Engineering" : universities ? "e.g. University of Bristol" : "e.g. Chevening"} class={fieldClass} />
+    </label>
+    {!universities && (
+      <label class="min-w-0 text-sm font-medium text-ink">
+        Qualification
+        <select name="level" class={fieldClass}>
+          <option value="">Any qualification</option>
+          <option value="undergraduate">Undergraduate</option>
+          <option value="postgraduate">Postgraduate</option>
+          <option value="research">Research / PhD</option>
+        </select>
+      </label>
+    )}
+    <label class="min-w-0 text-sm font-medium text-ink">
+      Location
+      <select name="country" class={fieldClass}>
+        <option value="">All countries</option>
+        {countries.map((country) => <option value={country}>{country}</option>)}
+      </select>
+    </label>
+  </div>
+  <div class="mt-5 flex justify-center">
+    <button type="submit" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-brand-deep px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2" /><path d="m21 21-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+      Search {kind}
+    </button>
+  </div>
+</form>
