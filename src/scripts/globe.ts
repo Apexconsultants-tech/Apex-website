@@ -110,11 +110,17 @@ async function initGlobe() {
 
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const fullTurn = Math.PI * 2;
+  const idleSpeed = 0.15;
+  const maxFlickSpeed = 5;
+  const slowdown = 1.55;
+  let idleVelocity = idleSpeed;
   let longitude = 0.26;
-  let inertia = 0;
+  let spinVelocity = idleSpeed;
   let pointerId: number | null = null;
   let pointerX = 0;
   let lastMove = 0;
+  let dragVelocity = 0;
+  let needsPaint = false;
   let visible = false;
   let lost = false;
   let raf = 0;
@@ -124,27 +130,33 @@ async function initGlobe() {
   function paint() {
     longitude %= fullTurn;
     draw!(longitude, size);
+    needsPaint = false;
   }
 
   function frame(now: number) {
-    const dt = lastFrame ? Math.min((now - lastFrame) / 1000, 0.05) : 0;
-    lastFrame = now;
-    if (pointerId === null) {
-      longitude += (0.10 + inertia) * dt;
-      inertia *= Math.exp(-5 * dt);
-      paint();
+    raf = 0;
+    if (pointerId === null && !motion.matches) {
+      const dt = lastFrame ? Math.min((now - lastFrame) / 1000, 0.05) : 0;
+      const decay = Math.exp(-slowdown * dt);
+      const excess = spinVelocity - idleVelocity;
+      longitude += idleVelocity * dt + excess * (1 - decay) / slowdown;
+      spinVelocity = idleVelocity + excess * decay;
+      needsPaint = true;
     }
-    raf = requestAnimationFrame(frame);
+    if (needsPaint) paint();
+    lastFrame = now;
+    syncAnimation();
   }
 
   function syncAnimation() {
-    const active = visible && !document.hidden && !motion.matches && !lost;
+    const active = visible && !document.hidden && !lost
+      && (needsPaint || (pointerId === null && !motion.matches));
     if (active && !raf) {
-      lastFrame = 0;
       raf = requestAnimationFrame(frame);
-    } else if (!active && raf) {
-      cancelAnimationFrame(raf);
+    } else if (!active) {
+      if (raf) cancelAnimationFrame(raf);
       raf = 0;
+      lastFrame = 0;
     }
   }
 
@@ -163,7 +175,7 @@ async function initGlobe() {
   }).observe(globe);
   document.addEventListener("visibilitychange", syncAnimation);
   motion.addEventListener("change", () => {
-    inertia = 0;
+    spinVelocity = idleVelocity;
     syncAnimation();
   });
 
@@ -181,27 +193,36 @@ async function initGlobe() {
     pointerId = event.pointerId;
     pointerX = event.clientX;
     lastMove = event.timeStamp;
-    inertia = 0;
+    dragVelocity = 0;
     globe.setPointerCapture(event.pointerId);
     globe.dataset.dragging = "";
+    syncAnimation();
   });
 
   globe.addEventListener("pointermove", (event) => {
     if (event.pointerId !== pointerId || lost) return;
     const delta = (pointerX - event.clientX) * Math.PI / globe.clientWidth;
-    const dt = Math.max((event.timeStamp - lastMove) / 1000, 0.008);
+    const dt = Math.max((event.timeStamp - lastMove) / 1000, 0.001);
     longitude += delta;
-    inertia = Math.max(-2.5, Math.min(2.5, delta / dt));
+    const sample = Math.max(-maxFlickSpeed, Math.min(maxFlickSpeed, delta / dt));
+    dragVelocity += (sample - dragVelocity) * (1 - Math.exp(-dt / 0.04));
     pointerX = event.clientX;
     lastMove = event.timeStamp;
-    paint();
+    needsPaint = true;
+    syncAnimation();
   });
 
   function finishDrag(event: PointerEvent) {
     if (event.pointerId !== pointerId) return;
-    if (event.type !== "pointerup" || event.timeStamp - lastMove > 100 || motion.matches) inertia = 0;
+    const releaseDelay = Math.max(0, event.timeStamp - lastMove);
+    const flick = event.type === "pointerup" && releaseDelay < 140 && !motion.matches
+      ? dragVelocity * Math.exp(-releaseDelay / 70)
+      : 0;
+    if (Math.abs(flick) > idleSpeed) idleVelocity = Math.sign(flick) * idleSpeed;
+    spinVelocity = Math.abs(flick) > idleSpeed ? flick : idleVelocity;
     pointerId = null;
     delete globe!.dataset.dragging;
+    syncAnimation();
   }
 
   globe.addEventListener("pointerup", finishDrag);
