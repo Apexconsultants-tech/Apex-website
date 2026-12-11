@@ -1,80 +1,212 @@
-// Ported 1:1 from the old React Globe component: same drag/momentum pan,
-// same auto-speed idle drift, same prefers-reduced-motion handling. The
-// circular mask + first visible frame are plain HTML/CSS (see Globe.astro),
-// so the globe is already fully painted before this script even runs —
-// this only adds the interactive panning on top.
-const AUTO_SPEED = 0.015;
-const FRICTION = 0.94;
-const MOMENTUM_FLOOR = 0.004;
-const MAP_ASPECT = 2600 / 1300;
-const REEL_PERCENT_PER_WRAP_WIDTH = 100 / (2 * MAP_ASPECT);
-
-function initGlobe() {
-  const wrap = document.querySelector<HTMLElement>("[data-globe-wrap]");
-  const reel = document.querySelector<HTMLElement>("[data-globe-reel]");
-  if (!wrap || !reel) return;
-
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let offset = 10;
-  let pointerDown = false;
-  let dragDelta = 0;
-  let pointerX = 0;
-  let velocity = 0;
-  let momentum = 0;
-  let raf = 0;
-  let lastMoveTime = 0;
-
-  function apply() {
-    offset = ((offset % 50) + 50) % 50;
-    reel!.style.transform = `translate3d(-${offset}%, 0, 0)`;
+const vertexSource = `
+  attribute vec2 position;
+  varying vec2 point;
+  void main() {
+    point = position;
+    gl_Position = vec4(position, 0.0, 1.0);
   }
-  apply();
+`;
 
-  function frame() {
-    if (pointerDown) {
-      offset += dragDelta;
-      dragDelta = 0;
-    } else if (!reducedMotion) {
-      if (Math.abs(momentum) > MOMENTUM_FLOOR) {
-        offset += momentum;
-        momentum *= FRICTION;
-      } else {
-        offset += AUTO_SPEED;
-      }
+const fragmentSource = `
+  precision mediump float;
+  varying vec2 point;
+  uniform sampler2D earth;
+  uniform float longitude;
+
+  void main() {
+    float radiusSquared = dot(point, point);
+    if (radiusSquared > 1.0) discard;
+
+    // Recover the front hemisphere from its orthographic projection.
+    vec3 normal = vec3(point, sqrt(1.0 - radiusSquared));
+    const float tilt = 0.32;
+    vec3 tilted = vec3(
+      normal.x,
+      cos(tilt) * normal.y + sin(tilt) * normal.z,
+      -sin(tilt) * normal.y + cos(tilt) * normal.z
+    );
+    vec2 uv = vec2(
+      fract(0.5 + (atan(tilted.x, tilted.z) + longitude) / 6.2831853),
+      0.5 - asin(clamp(tilted.y, -1.0, 1.0)) / 3.1415927
+    );
+
+    vec3 color = texture2D(earth, uv).rgb;
+    float light = max(dot(normal, normalize(vec3(-0.55, 0.5, 0.75))), 0.0);
+    float rim = pow(1.0 - normal.z, 3.0);
+    color *= 0.30 + 0.78 * light;
+    color += vec3(0.10, 0.28, 0.48) * rim * (0.30 + 0.70 * light);
+    gl_FragColor = vec4(color, 1.0);
+  }
+`;
+
+function createRenderer(canvas: HTMLCanvasElement, image: HTMLImageElement) {
+  const gl = canvas.getContext("webgl", { alpha: false, antialias: false, depth: false });
+  if (!gl) return;
+
+  const program = gl.createProgram();
+  const vertices = gl.createBuffer();
+  const texture = gl.createTexture();
+  if (!program || !vertices || !texture) return;
+
+  const shaders = [
+    { type: gl.VERTEX_SHADER, source: vertexSource },
+    { type: gl.FRAGMENT_SHADER, source: fragmentSource },
+  ];
+  for (const { type, source } of shaders) {
+    const shader = gl.createShader(type);
+    if (!shader) return;
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) return;
+    gl.attachShader(program, shader);
+    gl.deleteShader(shader);
+  }
+
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
+  gl.useProgram(program);
+
+  gl.bindBuffer(gl.ARRAY_BUFFER, vertices);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const position = gl.getAttribLocation(program, "position");
+  gl.enableVertexAttribArray(position);
+  gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
+
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+  if (gl.getError() !== gl.NO_ERROR) return;
+
+  const angle = gl.getUniformLocation(program, "longitude");
+  return (longitude: number, size: number) => {
+    if (canvas.width !== size || canvas.height !== size) {
+      canvas.width = size;
+      canvas.height = size;
     }
-    apply();
+    gl.viewport(0, 0, size, size);
+    gl.uniform1f(angle, longitude);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  };
+}
+
+async function initGlobe() {
+  const globe = document.querySelector<HTMLElement>("[data-globe-wrap]");
+  const canvas = globe?.querySelector<HTMLCanvasElement>("[data-globe-canvas]");
+  const fallback = globe?.querySelector<HTMLElement>("[data-globe-fallback]");
+  const image = fallback?.querySelector("img");
+  if (!globe || !canvas || !fallback || !image) return;
+
+  try {
+    await image.decode();
+  } catch {
+    return;
+  }
+
+  const draw = createRenderer(canvas, image);
+  if (!draw) return;
+
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  const fullTurn = Math.PI * 2;
+  let longitude = 0.26;
+  let inertia = 0;
+  let pointerId: number | null = null;
+  let pointerX = 0;
+  let lastMove = 0;
+  let visible = false;
+  let lost = false;
+  let raf = 0;
+  let lastFrame = 0;
+  let size = 1;
+
+  function paint() {
+    longitude %= fullTurn;
+    draw!(longitude, size);
+  }
+
+  function frame(now: number) {
+    const dt = lastFrame ? Math.min((now - lastFrame) / 1000, 0.05) : 0;
+    lastFrame = now;
+    if (pointerId === null) {
+      longitude += (0.10 + inertia) * dt;
+      inertia *= Math.exp(-5 * dt);
+      paint();
+    }
     raf = requestAnimationFrame(frame);
   }
-  raf = requestAnimationFrame(frame);
 
-  wrap.addEventListener("pointerdown", (e) => {
-    pointerDown = true;
-    pointerX = e.clientX;
-    lastMoveTime = performance.now();
-    velocity = 0;
-    wrap.style.cursor = "grabbing";
-  });
-  window.addEventListener("pointerup", () => {
-    pointerDown = false;
-    momentum = velocity;
-    wrap.style.cursor = "grab";
-  });
-  window.addEventListener("pointermove", (e) => {
-    if (!pointerDown) return;
-    const now = performance.now();
-    const dt = Math.max(now - lastMoveTime, 1);
-    const deltaPercent = (-(e.clientX - pointerX) / wrap.clientWidth) * REEL_PERCENT_PER_WRAP_WIDTH;
-    dragDelta = deltaPercent;
-    velocity = (deltaPercent / dt) * 16;
-    pointerX = e.clientX;
-    lastMoveTime = now;
+  function syncAnimation() {
+    const active = visible && !document.hidden && !motion.matches && !lost;
+    if (active && !raf) {
+      lastFrame = 0;
+      raf = requestAnimationFrame(frame);
+    } else if (!active && raf) {
+      cancelAnimationFrame(raf);
+      raf = 0;
+    }
+  }
+
+  new ResizeObserver(([entry]) => {
+    if (lost) return;
+    size = Math.max(1, Math.min(640, Math.round(entry.contentRect.width * Math.min(devicePixelRatio, 1.5))));
+    paint();
+    canvas.hidden = false;
+    fallback.hidden = true;
+    globe.dataset.ready = "";
+  }).observe(globe);
+
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    syncAnimation();
+  }).observe(globe);
+  document.addEventListener("visibilitychange", syncAnimation);
+  motion.addEventListener("change", () => {
+    inertia = 0;
+    syncAnimation();
   });
 
-  window.addEventListener("beforeunload", () => cancelAnimationFrame(raf));
+  canvas.addEventListener("webglcontextlost", () => {
+    lost = true;
+    canvas.hidden = true;
+    fallback.hidden = false;
+    delete globe.dataset.ready;
+    delete globe.dataset.dragging;
+    syncAnimation();
+  });
+
+  globe.addEventListener("pointerdown", (event) => {
+    if (!event.isPrimary || event.button !== 0 || lost) return;
+    pointerId = event.pointerId;
+    pointerX = event.clientX;
+    lastMove = event.timeStamp;
+    inertia = 0;
+    globe.setPointerCapture(event.pointerId);
+    globe.dataset.dragging = "";
+  });
+
+  globe.addEventListener("pointermove", (event) => {
+    if (event.pointerId !== pointerId || lost) return;
+    const delta = (pointerX - event.clientX) * Math.PI / globe.clientWidth;
+    const dt = Math.max((event.timeStamp - lastMove) / 1000, 0.008);
+    longitude += delta;
+    inertia = Math.max(-2.5, Math.min(2.5, delta / dt));
+    pointerX = event.clientX;
+    lastMove = event.timeStamp;
+    paint();
+  });
+
+  function finishDrag(event: PointerEvent) {
+    if (event.pointerId !== pointerId) return;
+    if (event.type !== "pointerup" || event.timeStamp - lastMove > 100 || motion.matches) inertia = 0;
+    pointerId = null;
+    delete globe!.dataset.dragging;
+  }
+
+  globe.addEventListener("pointerup", finishDrag);
+  globe.addEventListener("pointercancel", finishDrag);
+  globe.addEventListener("lostpointercapture", finishDrag);
 }
 
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", initGlobe);
-} else {
-  initGlobe();
-}
+void initGlobe();

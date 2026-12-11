@@ -1,10 +1,4 @@
 ---
-// Ported 1:1 from the old React Globe: same circular panning satellite
-// image, same orbiting flag chips, same flight-path SVG. The circular mask,
-// map images, and first visible frame are plain HTML/CSS rendered straight
-// into the page (no hydration gap to cover with a skeleton, unlike the old
-// React version) — globe.ts only adds the drag/momentum pan on top, loaded
-// as a deferred module so it never blocks paint.
 import { Image } from "astro:assets";
 import { img } from "@/lib/images";
 import { flagSize } from "@/lib/flags";
@@ -45,38 +39,30 @@ const ORBIT_FLAGS = FLAG_CODES.map((code, i) => ({
 
   <div
     data-globe-wrap
-    class="absolute inset-0 cursor-grab touch-none overflow-hidden rounded-full shadow-[inset_0_0_40px_rgba(0,0,0,0.35)] animate-[globe-in_0.8s_ease-out]"
+    class="globe-surface absolute inset-0 overflow-hidden rounded-full bg-[#08213b]"
     role="img"
     aria-label="Satellite view of Earth highlighting Apex's study destinations, including the UK, USA, Canada, Australia, and Ireland"
   >
-    <div data-globe-reel class="absolute inset-y-0 left-0 flex h-full" style="will-change: transform">
-      {[0, 1].map(() => (
-        <div class="relative h-full shrink-0">
-          <Image
-            src={img("/images/brand/earth-satellite.webp")}
-            alt=""
-            width={1600}
-            height={800}
-            loading="eager"
-            fetchpriority="high"
-            sizes="(min-width: 1024px) 620px, 420px"
-            class="h-full w-auto max-w-none select-none"
-            draggable="false"
-          />
-        </div>
-      ))}
+    <div data-globe-fallback class="absolute inset-0">
+      <Image
+        src={img("/images/brand/earth-satellite.webp")}
+        alt=""
+        width={1024}
+        height={512}
+        loading="eager"
+        class="h-full w-full select-none object-cover"
+        draggable="false"
+      />
+      <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_34%_27%,transparent_20%,rgba(3,10,24,0.7)_100%)]"></div>
     </div>
-
-    <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_62%_100%_at_50%_50%,transparent_52%,rgba(6,10,18,0.58)_100%)]"></div>
-    <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_32%_26%,rgba(255,255,255,0.4),transparent_52%)]"></div>
-    <div class="pointer-events-none absolute inset-0 rounded-full ring-1 ring-inset ring-white/15"></div>
+    <canvas data-globe-canvas hidden class="absolute inset-0 h-full w-full" aria-hidden="true"></canvas>
   </div>
 
   {ORBIT_FLAGS.map((f) => {
     const timing = `animation-duration: ${f.duration}s; animation-delay: ${f.delay}s; animation-timing-function: linear; animation-iteration-count: infinite`;
     const fs = flagSize(f.code, FLAG_HEIGHT);
     return (
-      <div class="pointer-events-none absolute" style={`inset: ${-f.radius}%; animation-name: orbit-spin; ${timing}`}>
+      <div class="globe-flag pointer-events-none absolute" style={`inset: ${-f.radius}%; animation-name: orbit-spin; ${timing}`}>
         <div class="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2">
           <div style={`animation-name: orbit-spin-reverse; ${timing}`}>
             <img
@@ -92,6 +78,14 @@ const ORBIT_FLAGS = FLAG_CODES.map((code, i) => ({
     );
   })}
 </div>
+
+<style>
+  .globe-surface[data-ready] { cursor: grab; touch-action: pan-y; }
+  .globe-surface[data-dragging] { cursor: grabbing; }
+  @media (prefers-reduced-motion: reduce) {
+    .globe-flag { display: none; }
+  }
+</style>
 
 <script>
   import "@/scripts/globe";

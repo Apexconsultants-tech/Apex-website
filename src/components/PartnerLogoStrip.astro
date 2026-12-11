@@ -7,7 +7,6 @@ import { partnerLogos, type PartnerLogo } from "@/lib/partner-logo-data";
 
 const rows: PartnerLogo[][] = [[], [], []];
 partnerLogos.forEach((u, i) => rows[i % 3].push(u));
-const marqueeRows = rows.map((row) => [...row, ...row]);
 const rowDurations = ["70s", "85s", "100s"];
 ---
 <section id="partner-logos" class="cv-auto scroll-mt-20" style="--cv-size: 615px">
@@ -21,36 +20,37 @@ const rowDurations = ["70s", "85s", "100s"];
     </Reveal>
   </div>
   <div class="mt-10 space-y-14 bg-brand-tint/50 py-10">
-    {marqueeRows.map((row, r) => (
-      <Reveal delay={r * 100} class="relative overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)]">
-        <div class="flex w-max animate-marquee items-center gap-6" style={`animation-duration: ${rowDurations[r]}; will-change: transform`} aria-hidden="true">
-          {row.map((u) =>
-            u.logo.endsWith(".svg") ? (
-              <div class="flex h-12 w-32 shrink-0 items-center justify-center sm:h-14 sm:w-36">
-                <img
-                  src={`/images/university-logos/${u.logo}`}
-                  alt={u.name}
-                  width="200"
-                  height="64"
-                  loading="lazy"
-                  class={u.darkLogo ? "aspect-auto h-full w-full object-contain invert" : "aspect-auto h-full w-full object-contain"}
-                />
-              </div>
-            ) : (
-              <div class="flex h-12 w-32 shrink-0 items-center justify-center sm:h-14 sm:w-36">
-                <Image
-                  src={img(`/images/university-logos/${u.logo}`)}
-                  alt={u.name}
-                  width={200}
-                  height={64}
-                  loading="lazy"
-                  class={u.darkLogo ? "aspect-auto h-full w-full object-contain invert" : "aspect-auto h-full w-full object-contain"}
-                />
-              </div>
-            )
-          )}
+    {rows.map((row, r) => (
+      <div class="logo-viewport relative overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)]">
+        <div class="logo-track flex w-max animate-marquee" style={`animation-duration: ${rowDurations[r]}`}>
+          {[false, true].map((duplicate) => (
+            <div class="logo-group flex shrink-0 items-center gap-6 pr-6" aria-hidden={duplicate ? "true" : undefined}>
+              {row.map((u) => {
+                const src = `/images/university-logos/${u.logo}`;
+                const logoClass = ["aspect-auto h-full w-full object-contain", u.darkLogo && "invert"];
+                return (
+                  <div class="flex h-12 w-32 shrink-0 items-center justify-center sm:h-14 sm:w-36">
+                    {u.logo.endsWith(".svg") ? (
+                      <img src={src} alt={u.name} width="200" height="64" loading="lazy" class:list={logoClass} />
+                    ) : (
+                      <Image src={img(src)} alt={u.name} width={200} height={64} loading="lazy" class:list={logoClass} />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          ))}
         </div>
-      </Reveal>
+      </div>
     ))}
   </div>
 </section>
+
+<style>
+  .logo-track { will-change: transform; }
+  @media (prefers-reduced-motion: reduce) {
+    .logo-viewport { overflow-x: auto; mask-image: none; }
+    .logo-track { animation: none; will-change: auto; }
+    .logo-group[aria-hidden="true"] { display: none; }
+  }
+</style>

@@ -2,7 +2,6 @@
 import TiltCard from "@/components/TiltCard.astro";
 import { courseCountries, courses } from "@/lib/courses-data";
 
-const countryOptions = ["All countries", ...courseCountries];
 const courseSummary = courses.map((c) => ({
   slug: c.slug,
   name: c.name,
@@ -16,11 +15,12 @@ const courseSummary = courses.map((c) => ({
     <input
       type="text"
       data-courses-search
+      aria-label="Course or subject"
       placeholder="Search by course name"
       class="flex-1 rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink placeholder:text-ink-faint focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
     />
     <select data-courses-country aria-label="Filter by country" class="rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20">
-      {countryOptions.map((c) => <option value={c}>{c}</option>)}
+      {courseCountries.map((c) => <option value={c}>{c}</option>)}
     </select>
   </div>
 
