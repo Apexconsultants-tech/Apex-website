@@ -2,6 +2,7 @@
 import { Image } from "astro:assets";
 import { heroPreload, img } from "@/lib/images";
 import BaseLayout from "@/layouts/BaseLayout.astro";
+import AccreditationsStrip from "@/components/AccreditationsStrip.astro";
 import FaqAccordion from "@/components/FaqAccordion.astro";
 import HeroClassic from "@/components/HeroClassic.astro";
 import IcefSection from "@/components/IcefSection.astro";
@@ -206,6 +207,8 @@ const hero = await heroPreload("/images/stock/hero-cinematic-bg.webp", {
       </div>
     </div>
   </section>
+
+  <AccreditationsStrip />
 
   <section class="cv-auto mx-auto max-w-7xl px-5 py-20 lg:px-8" style="--cv-size: 790px">
     <Reveal><SectionHeading eyebrow="Real outcomes" title="Student success stories" lead="A few of the students Apex has guided to offers abroad, real names, real universities." /></Reveal>
