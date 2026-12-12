@@ -3,6 +3,7 @@ import { contact, destinations, serviceLinks } from "@/lib/site-config";
 import { flagSize } from "@/lib/flags";
 
 const primaryDestinations = destinations.slice(0, 8);
+const homeCurrent = Astro.url.pathname === "/" ? "page" : undefined;
 const serviceGroups = [
   { title: "Plan your studies", slugs: ["course-guidance", "career-counseling", "test-preparation", "financial-assistance"] },
   { title: "Apply and prepare", slugs: ["admission-guidance", "student-visa-assistance", "pre-departure-after-arrival"] },
@@ -44,7 +45,8 @@ const serviceGroups = [
     </button>
   </div>
 
-  <nav class="absolute left-1/2 top-1/2 z-10 hidden -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-full bg-gradient-to-b from-brand to-brand-deep p-1.5 shadow-sm shadow-brand/20 xl:flex" aria-label="Primary">
+  <nav class="absolute left-1/2 top-1/2 z-10 hidden -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded-full bg-gradient-to-b from-brand to-brand-deep p-1.5 shadow-sm shadow-brand/20 xl:flex 2xl:gap-2" aria-label="Primary">
+    <a href="/" aria-current={homeCurrent} class="shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-white/15 aria-[current=page]:bg-white/15">Home</a>
     <a href="/courses" class="shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-white/15">Courses</a>
 
     <div class="group relative shrink-0">
@@ -101,7 +103,7 @@ const serviceGroups = [
   </nav>
 
   <nav id="mobile-nav" class="hidden max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-line bg-surface px-5 pb-6 pt-2 xl:hidden" aria-label="Mobile">
-    <a href="/" class="block py-3 text-sm font-medium text-ink">Home</a>
+    <a href="/" aria-current={homeCurrent} class="block py-3 text-sm font-medium text-ink aria-[current=page]:text-brand-text">Home</a>
     <a href="/courses" class="block py-3 text-sm font-medium text-ink">Courses</a>
 
     <button type="button" data-mobile-section-toggle aria-controls="mobile-sub-destinations" aria-expanded="false" class="flex w-full items-center justify-between py-3 text-left text-sm font-medium text-ink">
